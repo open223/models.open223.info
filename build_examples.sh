@@ -112,7 +112,11 @@ run_step_retrying() {
 # for debugging ontoenv
 export RUST_BACKTRACE=1
 
-# ontoenv 0.6: `init` creates the environment, `update` is what actually reads
+# not run_step: a broken model should be visible without opening the log
+echo "==> Check model syntax"
+make check-models
+
+# ontoenv: `init` creates the environment, `update` is what actually reads
 # the source files and resolves imports.
 run_step "Initialize OntoEnv" uv run ontoenv -v init -i '*.ttl' -e 'models/withimports/*.ttl' -e 'models/compiled/*.ttl' --overwrite -- models ontologies
 run_step "Update OntoEnv" uv run ontoenv -v update

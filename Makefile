@@ -1,4 +1,4 @@
-.PHONY: all compile-models update-examples validate-model model-page publish-urls check-model-urls install-hooks install-kernel clean FORCE
+.PHONY: all check-models compile-models update-examples validate-model model-page publish-urls check-model-urls install-hooks install-kernel clean FORCE
                                                                                                                                                                                                                   
 all: compile-models update-examples
 
@@ -37,22 +37,26 @@ WITH_IMPORTS_MODELS := $(patsubst models/%.ttl,models/withimports/%.ttl,$(MODEL_
 EXAMPLE_MDS_WITH_MODELS := $(foreach md, $(wildcard examples/*.md), $(if $(wildcard $(patsubst examples/%.md,models/%.ttl,$(md))), $(md)))
 
 # compile.py opens the environment read-only, so it has to exist and be
-# populated before any model is compiled. ontoenv 0.6 splits discovery out of
+# populated before any model is compiled. ontoenv splits discovery out of
 # connect(), hence the explicit `update` after `init`.
-.ontoenv:
+.ontoenv-snapshots:
 	uv run ontoenv init -i '*.ttl' -e 'models/withimports/*.ttl' -e 'models/compiled/*.ttl' -- models ontologies
 	uv run ontoenv update
 
 # order-only prerequisite: the environment must exist, but refreshing it should
 # not by itself invalidate already-compiled models.
-models/compiled/%.ttl: models/%.ttl tools/compile.py | .ontoenv
+models/compiled/%.ttl: models/%.ttl tools/compile.py | .ontoenv-snapshots
 	@mkdir -p $(@D)
 	-uv run python tools/compile.py -r -o $@ $<
 
 # models/withimports/ is gitignored, so it may not exist in a fresh clone
-models/withimports/%.ttl: models/compiled/%.ttl tools/compile.py | .ontoenv
+models/withimports/%.ttl: models/compiled/%.ttl tools/compile.py | .ontoenv-snapshots
 	@mkdir -p $(@D)
 	-uv run python tools/compile.py -i -o $@ $<
+
+# Report models that are not valid Turtle. Takes seconds; run it first.
+check-models:
+	@uv run python tools/check_models.py
 
 # The compile-models target will "make" all of the COMPILED_MODELS.
 compile-models: $(COMPILED_MODELS) $(WITH_IMPORTS_MODELS)
@@ -66,7 +70,7 @@ update-examples: $(EXAMPLE_MDS_WITH_MODELS)
 validate-model:
 	@test -n "$(MODEL)" || { echo "Usage: make validate-model MODEL=<model-name>"; exit 2; }
 	@test -f "models/$(MODEL).ttl" || { echo "Model not found: models/$(MODEL).ttl"; exit 2; }
-	@$(MAKE) .ontoenv
+	@$(MAKE) .ontoenv-snapshots
 	uv run python tools/compile.py -r "models/$(MODEL).ttl"
 
 # Validate the local source, then regenerate, execute, and build one model page.
@@ -122,4 +126,4 @@ install-kernel:
 
 # Rule to clean up the compiled models.
 clean:
-	rm -rf models/compiled/* models/withimports/* .ontoenv
+	rm -rf models/compiled/* models/withimports/* .ontoenv-snapshots
