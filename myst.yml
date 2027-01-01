@@ -32,6 +32,8 @@ project:
         - file: examples/guideline36-2021-A-11.md
         - file: examples/guideline36-2021-A-12.md
 site:
-  template: book-theme
+  # Pinned: plain `book-theme` fetches the newest release, and releases after 1.4.1
+  # do not support the jupyter-book 2.1.6 in uv.lock. Update the two together.
+  template: https://github.com/jupyter-book/myst-theme/releases/download/myst-to-react%401.4.1/book-theme.zip
   options:
     logo_text: Open223 Models
