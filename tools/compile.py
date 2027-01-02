@@ -1,4 +1,5 @@
 import argparse
+import os
 
 import rdflib
 import shifty
@@ -8,7 +9,7 @@ from ontoenv import OntoEnv
 S223 = "http://data.ashrae.org/standard223/1.0/model/all"
 
 # Keep these in sync with the `ontoenv init` invocation in the Makefile and
-# build_examples.sh. OntoEnv 0.6 persists configuration, so these only matter
+# build_examples.sh. OntoEnv persists configuration, so these only matter
 # when compile.py is the first thing to touch the environment.
 SEARCH_DIRECTORIES = ["models", "ontologies"]
 INCLUDES = ["*.ttl"]
@@ -18,10 +19,10 @@ EXCLUDES = ["models/compiled/*.ttl", "models/withimports/*.ttl"]
 def open_env():
     """Open the repository's OntoEnv read-only.
 
-    `connect` never reads source files in 0.6, so the environment must already
-    have been populated by `ontoenv init` / `ontoenv update` (see the .ontoenv
-    target in the Makefile). Read-only means `make -j` can run several copies
-    of this script without contending for the store lock.
+    `connect` never reads source files, so the environment must already have
+    been populated by `ontoenv init` / `ontoenv update` (see the
+    .ontoenv-snapshots target in the Makefile). Read-only means `make -j` can
+    run several copies of this script without contending for the store lock.
     """
     try:
         return OntoEnv.connect(
@@ -36,10 +37,25 @@ def open_env():
     except ValueError as e:
         raise SystemExit(
             f"could not open the OntoEnv environment: {e}\n"
-            "Run './build_examples.sh', or recreate it by hand with:\n"
-            "  rm -rf .ontoenv && make .ontoenv\n"
-            "(environments written by ontoenv 0.5 cannot be read by 0.6.)"
+            "Run './build_examples.sh' to recreate it."
         )
+
+
+def summarize(models, valid, report):
+    """Add the result to the GitHub Actions job summary, if there is one."""
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary:
+        return
+    name = ", ".join(models)
+    if valid:
+        entry = f"✅ {name}\n\n"
+    else:
+        entry = (
+            f"<details><summary>❌ {name}</summary>\n\n"
+            f"````text\n{report[:5000]}\n````\n\n</details>\n\n"
+        )
+    with open(summary, "a", encoding="utf-8") as file:
+        file.write(entry)
 
 
 if __name__ == "__main__":
@@ -69,12 +85,11 @@ if __name__ == "__main__":
 
     namespaces = dict(graph.namespace_manager.namespaces())
 
-    deps = rdflib.Graph()
     with open_env() as env:
         if args.reason:
             # the imports closure of 223P: the shapes and SHACL-AF rules
             # everything is compiled against
-            deps, imported = env.copy_closure(S223, graph=deps)
+            deps, imported = env.get_closure(S223)
             print(f"Loaded {len(deps)} triples from {len(imported)} ontologies")
 
         if args.do_import:
@@ -101,7 +116,8 @@ if __name__ == "__main__":
         valid, _, report = shifty.validate(
             graph, deps, infer=False, minimum_severity="Violation"
         )
+        summarize(args.input, valid, report)
         if not valid:
             print(report)
-            raise Exception("Validation failed: {}".format(report))
+            raise SystemExit(f"Validation failed: {', '.join(args.input)}")
         print("Validation passed")

@@ -9,6 +9,23 @@
     - there should also be a "header" section at the top of the file which allows executable code to be embedded in the markdown file (see below)
 3. Add this `.md` file to the `toc:` in `myst.yml` under the appropriate section (Example Buildings or Example Systems)
 4. If you want to add queries to the model, add them in `queries.toml`. The section name should have the same base name as the `.ttl` and `.md` file.
+5. Before opening a pull request, check the model (requires [uv](https://docs.astral.sh/uv/)):
+
+   ```shell
+   make check-models                       # is every model valid Turtle? (seconds)
+   make validate-model MODEL=mybuilding    # does it conform to 223P?
+   ```
+
+### If the pull request check fails
+
+Click *Details* on the failed `deploy-book` check, then *Summary*:
+
+- **Errors naming a model file** mean that the file is not valid Turtle. Nothing
+  else was built. `make check-models` reproduces this.
+- **The list of models** shows which ones conform to 223P; expand a ❌ to see the
+  start of its report. Some models are known not to conform, and a ❌ does **not**
+  fail the check, so look for your own model here even when the check passes.
+- **Anything else** is in the `example-build-log` artifact on the same page.
 
 
 ### Example
@@ -64,12 +81,13 @@ it does is logged to `build-examples.log` (CI uploads that as the
 `example-build-log` artifact), and on failure it prints the error-related lines
 and the tail of the log. The stages, in order:
 
-1. **Resolve ontology dependencies**: `uv run ontoenv init` then `ontoenv update`
-   to populate `.ontoenv/` with the ontologies under `models/` and `ontologies/`.
-2. **Compile models and regenerate pages**: `make -j 2` (feel free to increase 2 for more parallelism)
-3. **Install the Jupyter kernel**: `make install-kernel` registers the
+1. **Check model syntax**: `make check-models` stops the build if a model does not parse.
+2. **Resolve ontology dependencies**: `uv run ontoenv init` then `ontoenv update`
+   to populate `.ontoenv-snapshots/` with the ontologies under `models/` and `ontologies/`.
+3. **Compile models and regenerate pages**: `make -j 2` (feel free to increase 2 for more parallelism)
+4. **Install the Jupyter kernel**: `make install-kernel` registers the
    `open223-models` kernel used in the jupyter book to run the code samples
-4. **Build and execute the book**: `uv run jupyter book build --html --execute
+5. **Build and execute the book**: `uv run jupyter book build --html --execute
    --execute-parallel 1 --strict`, writes the site to `_build/html/`. Retried up
    to three times, because fetching 223P's imports is flaky in CI — see
    *When it breaks*.
@@ -110,7 +128,7 @@ turns the validation cell's stdout into a copyable text block.
 
 ### Generated vs. tracked
 
-Generated and gitignored: `models/withimports/`, `_build/`, `.ontoenv/`,
+Generated and gitignored: `models/withimports/`, `_build/`, `.ontoenv-snapshots/`,
 `.model-base-url`, `build-examples.log`.
 
 Generated but **committed**: `models/compiled/*.ttl`, `models/*.jsonld`, and the
@@ -138,10 +156,10 @@ hand.
   A local build starts 15 kernels at once (MyST's default) and a CI build starts
   4, never the 1 `build_examples.sh` asks for. So do not give the notebooks
   anything that tolerates only one writer, such as a shared persistent OntoEnv.
-- **OntoEnv errors after an upgrade**: environments written by ontoenv 0.5 cannot
-  be read by 0.6. `rm -rf .ontoenv` and rebuild.
+- **OntoEnv errors after an upgrade**: ontoenv 0.7 does not start next to
+  an environment written by an older version. `rm -rf .ontoenv` and rebuild.
 - **Everything is stale or wrong**: `make clean` removes the compiled models and
-  `.ontoenv`, then rebuild.
+  `.ontoenv-snapshots`, then rebuild.
 
 ### Validate or build one model
 
