@@ -108,7 +108,7 @@ s223 = Library.from_ontology("https://open223.info/223p.ttl", infer_templates=Fa
 #
 #     model = Model.from_file("https://models.open223.info/guideline36-2021-A-12.ttl")
 #
-model = Model.from_file("https://raw.githubusercontent.com/open223/models.open223.info/3a47c5eb980eb6d87728eb10cefb38ad6bc83f13/models/guideline36-2021-A-12.ttl")
+model = Model.from_file("https://raw.githubusercontent.com/open223/models.open223.info/92197c5d8ebfc9ee64de9e58479798e7b24b5e1f/models/guideline36-2021-A-12.ttl")
 
 # a model's manifest lists the libraries it should conform to
 model.manifest.add(s223)

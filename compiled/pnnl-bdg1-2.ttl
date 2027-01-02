@@ -1893,18 +1893,18 @@ bdg1:f0aeef0c275d031b029f733b764fb387 a s223:DomainSpace ;
     rdfs:label "Electricity Panel" ;
     rdfs:comment "A wall-mounted distribution board feeding branch circuits." ;
     rdfs:subClassOf s223:Equipment ;
-    sh:property [ rdfs:comment "An `ElectricityPanel` shall have at least one inlet using the medium `Constituent-Electricity`." ;
-            sh:message "s223: An `ElectricityPanel` shall have at least one inlet using the medium `Constituent-Electricity`." ;
-            sh:path s223:hasConnectionPoint ;
-            sh:qualifiedMinCount 1 ;
-            sh:qualifiedValueShape [ sh:class s223:InletConnectionPoint ;
-                    sh:node [ sh:property [ sh:class s223:Constituent-Electricity ;
-                                    sh:path s223:hasMedium ] ] ] ],
-        [ rdfs:comment "An `ElectricityPanel` shall have at least one outlet using the medium `Constituent-Electricity`." ;
+    sh:property [ rdfs:comment "An `ElectricityPanel` shall have at least one outlet using the medium `Constituent-Electricity`." ;
             sh:message "s223: An `ElectricityPanel` shall have at least one outlet using the medium `Constituent-Electricity`." ;
             sh:path s223:hasConnectionPoint ;
             sh:qualifiedMinCount 1 ;
             sh:qualifiedValueShape [ sh:class s223:OutletConnectionPoint ;
+                    sh:node [ sh:property [ sh:class s223:Constituent-Electricity ;
+                                    sh:path s223:hasMedium ] ] ] ],
+        [ rdfs:comment "An `ElectricityPanel` shall have at least one inlet using the medium `Constituent-Electricity`." ;
+            sh:message "s223: An `ElectricityPanel` shall have at least one inlet using the medium `Constituent-Electricity`." ;
+            sh:path s223:hasConnectionPoint ;
+            sh:qualifiedMinCount 1 ;
+            sh:qualifiedValueShape [ sh:class s223:InletConnectionPoint ;
                     sh:node [ sh:property [ sh:class s223:Constituent-Electricity ;
                                     sh:path s223:hasMedium ] ] ] ] .
 
